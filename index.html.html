@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>选词填空 🐼</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, Arial, sans-serif;
+  background: linear-gradient(180deg, #87CEEB 0%, #B0E2FF 45%, #a8e063 45%, #7BC67E 100%);
+  min-height: 100vh;
+  padding: 16px;
+}
+.header { text-align: center; margin-bottom: 16px; }
+.title {
+  font-size: 28px; font-weight: 900; color: white;
+  text-shadow: 2px 2px 0 #FF6B9D, 4px 4px 0 rgba(0,0,0,0.1);
+  margin-bottom: 6px;
+}
+.subtitle {
+  background: rgba(255,255,255,0.3); color: white;
+  font-weight: 700; font-size: 14px;
+  padding: 5px 16px; border-radius: 30px; display: inline-block;
+}
+.scorebar {
+  display: flex; gap: 12px; justify-content: center;
+  margin-bottom: 16px; flex-wrap: wrap;
+}
+.pill {
+  background: white; border-radius: 40px; padding: 8px 18px;
+  font-weight: 800; font-size: 14px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+}
+.pill em { color: #FF6B9D; font-style: normal; font-size: 16px; }
+.pbar-wrap { min-width: 160px; }
+.plabel { font-size: 12px; color: #777; margin-bottom: 4px; }
+.pbar { height: 8px; background: #eee; border-radius: 8px; overflow: hidden; }
+.pfill {
+  height: 100%; background: linear-gradient(90deg, #FF6B9D, #9B59B6);
+  border-radius: 8px; transition: width 0.4s;
+}
+.card {
+  background: white; border-radius: 24px; padding: 22px 18px;
+  max-width: 660px; margin: 0 auto;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.13);
+}
+.emoji-big { font-size: 56px; text-align: center; display: block; margin-bottom: 12px; }
+.qnum {
+  display: flex; align-items: center; gap: 8px;
+  font-weight: 800; color: #9B59B6; font-size: 15px; margin-bottom: 10px;
+}
+.badge {
+  background: #9B59B6; color: white;
+  width: 28px; height: 28px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 900; flex-shrink: 0;
+}
+.wordbank {
+  background: #f8f0ff; border: 2px dashed #9B59B6;
+  border-radius: 14px; padding: 10px 14px;
+  margin-bottom: 14px; font-size: 13px;
+  color: #9B59B6; font-weight: 700; line-height: 1.8;
+}
+.sentence {
+  font-size: 22px; font-weight: 800; color: #222;
+  line-height: 2; margin-bottom: 16px;
+}
+.blank {
+  display: inline-block; min-width: 70px;
+  border-bottom: 3px dashed #FF6B9D;
+  text-align: center; padding: 1px 6px; margin: 0 3px;
+  color: #FF6B9D; font-weight: 900;
+}
+.blank.ok  { border-bottom-color: #4CAF50; color: #1a7a30; }
+.blank.err { border-bottom-color: #FF5252; color: #a00; }
+.optgrid {
+  display: grid; grid-template-columns: repeat(2, 1fr);
+  gap: 10px; margin-bottom: 14px;
+}
+.opt {
+  padding: 13px 8px; border: 3px solid #e5e5e5;
+  background: #fafafa; border-radius: 14px;
+  font-size: 18px; font-weight: 800;
+  cursor: pointer; color: #333;
+  transition: background 0.15s, border-color 0.15s;
+  font-family: inherit;
+}
+.opt:disabled { opacity: 0.6; cursor: default; }
+.opt.correct { background: #d4f5dc; border-color: #4CAF50; color: #1a7a30; }
+.opt.wrong   { background: #fde8e8; border-color: #FF5252; color: #a00; }
+.feedback {
+  border-radius: 12px; padding: 10px 14px;
+  font-weight: 700; font-size: 14px;
+  margin-bottom: 14px; display: none;
+  align-items: flex-start; gap: 8px; line-height: 1.5;
+}
+.feedback.show { display: flex; }
+.feedback.ok  { background: #d4f5dc; color: #1a7a30; }
+.feedback.err { background: #fde8e8; color: #a00; }
+.nextbtn {
+  width: 100%; padding: 14px;
+  background: linear-gradient(135deg, #FF6B9D, #9B59B6);
+  color: white; border: none; border-radius: 16px;
+  font-size: 17px; font-weight: 900;
+  cursor: pointer; display: none;
+  box-shadow: 0 5px 18px rgba(155,89,182,0.3);
+  font-family: inherit;
+}
+.nextbtn.show { display: block; }
+.results { display: none; max-width: 660px; margin: 0 auto; }
+.results.show { display: block; }
+.results-card {
+  background: white; border-radius: 28px; padding: 40px 24px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.13); text-align: center;
+}
+.res-emoji { font-size: 80px; display: block; margin-bottom: 12px; }
+.res-title { font-size: 28px; font-weight: 900; color: #9B59B6; margin-bottom: 8px; }
+.res-score { font-size: 52px; font-weight: 900; color: #FF6B9D; margin-bottom: 8px; }
+.res-msg   { font-size: 16px; color: #555; font-weight: 700; margin-bottom: 24px; }
+.restartbtn {
+  background: linear-gradient(135deg, #FF8C42, #FF6B9D);
+  color: white; border: none; padding: 14px 36px;
+  border-radius: 50px; font-size: 18px; font-weight: 900;
+  cursor: pointer; font-family: inherit;
+}
+.star {
+  position: fixed; font-size: 24px; pointer-events: none; z-index: 9999;
+  animation: fall 1.6s ease-in forwards;
+}
+@keyframes fall {
+  0%   { transform: translateY(-40px) rotate(0deg);   opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="title">🐼 选词填空大挑战！</div>
+  <div class="subtitle">Выбери правильное слово движения! 🚀</div>
+</div>
+
+<div class="scorebar">
+  <div class="pill">⭐ <em id="scoreNum">0</em> очков</div>
+  <div class="pill pbar-wrap">
+    <div class="plabel" id="progressTxt">Вопрос 1 из 18</div>
+    <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<div id="quizArea">
+  <div class="card">
+    <span class="emoji-big" id="qEmoji">🐼</span>
+    <div class="qnum">
+      <div class="badge" id="qBadge">1</div>
+      <span id="qLabel">Вопрос 1</span>
+    </div>
+    <div class="wordbank">
+      <b>📚 Слова для выбора:</b><br>
+      回来 · 回去 · 过来 · 出来 · 出去 · 进来 · 进去 · 下来 · 起来 · 下去 · 上去
+    </div>
+    <div class="sentence" id="sentence"></div>
+    <div class="optgrid" id="optgrid"></div>
+    <div class="feedback" id="feedback">
+      <span id="fbIcon" style="font-size:18px;flex-shrink:0"></span>
+      <span id="fbMsg"></span>
+    </div>
+    <button class="nextbtn" id="nextBtn" onclick="nextQ()">Следующий →</button>
+  </div>
+</div>
+
+<div class="results" id="results">
+  <div class="results-card">
+    <span class="res-emoji" id="resEmoji">🏆</span>
+    <div class="res-title">Результат!</div>
+    <div class="res-score" id="resScore">0 / 18</div>
+    <div class="res-msg" id="resMsg"></div>
+    <button class="restartbtn" onclick="restart()">🔄 Ещё раз!</button>
+  </div>
+</div>
+
+<script>
+var Qs = [
+  {parts:['你快','，外边很冷。'],blanks:['进来'],opts:['进来','出去','回去','下来'],hint:'Снаружи холодно — нужно войти!',emoji:'🥶'},
+  {parts:['比赛没有意思，咱们','吧。'],blanks:['回去'],opts:['回去','进来','出来','下来'],hint:'Скучно — время возвращаться!',emoji:'😒'},
+  {parts:['你','吧，我不上去了。'],blanks:['上去'],opts:['上去','下来','回来','进去'],hint:'Один идёт наверх, другой остаётся!',emoji:'🧗'},
+  {parts:['一个漂亮的女孩向我走','了。'],blanks:['过来'],opts:['过来','进去','回来','出去'],hint:'Девочка идёт в сторону говорящего!',emoji:'👧'},
+  {parts:['外边下雨了，我不','了。'],blanks:['出去'],opts:['出去','进来','下来','起来'],hint:'Дождь — не хочу выходить наружу!',emoji:'🌧️'},
+  {parts:['天晴了，太阳','了。'],blanks:['出来'],opts:['出来','下去','进来','回来'],hint:'Солнце появилось из-за облаков!',emoji:'☀️'},
+  {parts:['学生们都从五道口','了。'],blanks:['回来'],opts:['回来','出去','进去','下来'],hint:'Студенты вернулись!',emoji:'🚇'},
+  {parts:['我们快','吧，比赛已经开始了。'],blanks:['进去'],opts:['进去','出来','回去','下来'],hint:'Соревнование началось — нужно войти!',emoji:'🏃'},
+  {parts:['老师上课讲的内容，你要写','。'],blanks:['下来'],opts:['下来','出来','进来','回来'],hint:'Записывай слова учителя!',emoji:'✏️'},
+  {parts:['不看书你能背','第二课的课文吗？'],blanks:['出来'],opts:['出来','回来','下去','起来'],hint:'Можешь воспроизвести наизусть?',emoji:'📖'},
+  {parts:['上课了，老师来了，同学们站','。'],blanks:['起来'],opts:['起来','出去','下来','进来'],hint:'Урок начался — все встают!',emoji:'🏫'},
+  {parts:['晚会开始了，大家唱','、跳','吧。'],blanks:['起来','起来'],opts:['起来','出来','下去','回来'],hint:'На вечеринке все поют и танцуют!',emoji:'🎉'},
+  {parts:['你有什么话，今天都说','吧。'],blanks:['出来'],opts:['出来','回来','下来','起来'],hint:'Говори всё, что на душе!',emoji:'💬'},
+  {parts:['秘密是他说','的。'],blanks:['出来'],opts:['出来','进来','回来','下来'],hint:'Тайну раскрыл именно он!',emoji:'🤫'},
+  {parts:['你先别说话，让老师继续说','。'],blanks:['下去'],opts:['下去','出来','回来','起来'],hint:'Дай учителю продолжить!',emoji:'🙊'},
+  {parts:['这个题太难了，我做不','。'],blanks:['下去'],opts:['下去','出来','起来','回来'],hint:'Слишком сложно — не могу продолжать!',emoji:'😖'},
+  {parts:['这是药，快吃','，你的病就会好','的。'],blanks:['下去','起来'],opts:['下去','起来','出来','回来'],hint:'Прими лекарство и выздоровеешь!',emoji:'💊'},
+  {parts:['我想','了，他就是德国留学生保罗的哥哥。'],blanks:['起来'],opts:['起来','出来','回来','下来'],hint:'Вспомнил! Это брат студента Пауля!',emoji:'💡'}
+];
+
+var cur=0, score=0, filled=[], wrong=false, qdone=false;
+var shuffledOpts=[], disabledIdx={}, optStateMap={};
+
+function shuffle(arr){
+  var a=arr.slice();
+  for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+  return a;
+}
+
+function buildQ(){
+  var q=Qs[cur];
+  filled=[]; wrong=false; qdone=false;
+  disabledIdx={}; optStateMap={};
+  shuffledOpts=shuffle(q.opts);
+
+  document.getElementById('qEmoji').textContent=q.emoji;
+  document.getElementById('qBadge').textContent=cur+1;
+  document.getElementById('qLabel').textContent='Вопрос '+(cur+1);
+  document.getElementById('progressTxt').textContent='Вопрос '+(cur+1)+' из '+Qs.length;
+  document.getElementById('pfill').style.width=Math.round(cur/Qs.length*100)+'%';
+
+  // Build sentence
+  var html='';
+  for(var i=0;i<q.parts.length;i++){
+    html+=q.parts[i];
+    if(i<q.blanks.length){
+      html+='<span class="blank" id="bl'+i+'">___</span>';
+    }
+  }
+  document.getElementById('sentence').innerHTML=html;
+
+  // Build options
+  var grid=document.getElementById('optgrid');
+  grid.innerHTML='';
+  shuffledOpts.forEach(function(word,i){
+    var btn=document.createElement('button');
+    btn.className='opt';
+    btn.textContent=word;
+    btn.id='opt'+i;
+    (function(w,idx){
+      btn.addEventListener('click',function(){onPick(w,idx);});
+    })(word,i);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('nextBtn').className='nextbtn';
+}
+
+function onPick(word,idx){
+  if(qdone) return;
+  var q=Qs[cur];
+  var nextBlank=filled.length;
+  if(nextBlank>=q.blanks.length) return;
+  var expected=q.blanks[nextBlank];
+  var blEl=document.getElementById('bl'+nextBlank);
+  var btn=document.getElementById('opt'+idx);
+
+  if(word===expected){
+    filled.push(word);
+    btn.classList.add('correct');
+    btn.disabled=true;
+    blEl.textContent=word;
+    blEl.className='blank ok';
+
+    if(filled.length===q.blanks.length){
+      qdone=true;
+      if(!wrong){
+        score++;
+        document.getElementById('scoreNum').textContent=score;
+        if(score%3===0) spawnStars();
+      }
+      showFB(true,'✅ Правильно! '+q.hint);
+      document.getElementById('nextBtn').className='nextbtn show';
+      disableAll();
+    } else {
+      showFB(true,'👍 Верно! Заполни следующий пропуск!');
+    }
+  } else {
+    wrong=true;
+    btn.classList.add('wrong');
+    btn.disabled=true;
+
+    // auto-fill with correct
+    filled.push(expected);
+    blEl.textContent=expected;
+    blEl.className='blank err';
+
+    // highlight correct button
+    for(var i=0;i<shuffledOpts.length;i++){
+      var ob=document.getElementById('opt'+i);
+      if(shuffledOpts[i]===expected && !ob.disabled){
+        ob.classList.add('correct');
+        ob.disabled=true;
+        break;
+      }
+    }
+
+    if(filled.length===q.blanks.length){
+      qdone=true;
+      showFB(false,'❌ Правильный ответ: '+q.blanks.join(' / ')+'. '+q.hint);
+      document.getElementById('nextBtn').className='nextbtn show';
+      disableAll();
+    } else {
+      showFB(false,'❌ Не верно! Продолжай заполнять пропуски!');
+    }
+  }
+}
+
+function disableAll(){
+  for(var i=0;i<shuffledOpts.length;i++){
+    var b=document.getElementById('opt'+i);
+    if(b) b.disabled=true;
+  }
+}
+
+function showFB(ok,msg){
+  var fb=document.getElementById('feedback');
+  fb.className='feedback show '+(ok?'ok':'err');
+  document.getElementById('fbIcon').textContent=ok?'🌟':'💪';
+  document.getElementById('fbMsg').textContent=msg;
+}
+
+function nextQ(){
+  cur++;
+  if(cur>=Qs.length){ showResults(); } else { buildQ(); }
+}
+
+function showResults(){
+  document.getElementById('quizArea').style.display='none';
+  document.getElementById('results').className='results show';
+  var p=score/Qs.length;
+  var em,msg;
+  if(p===1){em='🏆';msg='Все правильно! Настоящий чемпион! 超厉害！';}
+  else if(p>=0.8){em='🌟';msg='Отлично! Почти идеально! 很棒！';}
+  else if(p>=0.6){em='😊';msg='Хорошая работа! Ещё немного тренировок! 加油！';}
+  else{em='💪';msg='Не сдавайся! Попробуй ещё раз! 再试一次！';}
+  document.getElementById('resEmoji').textContent=em;
+  document.getElementById('resScore').textContent=score+' / '+Qs.length;
+  document.getElementById('resMsg').textContent=msg;
+  spawnStars();
+}
+
+function restart(){
+  cur=0; score=0;
+  document.getElementById('scoreNum').textContent=0;
+  document.getElementById('quizArea').style.display='block';
+  document.getElementById('results').className='results';
+  buildQ();
+}
+
+function spawnStars(){
+  var em=['⭐','🌟','✨','💫','🎉','🥳'];
+  for(var i=0;i<16;i++){
+    (function(i){
+      setTimeout(function(){
+        var s=document.createElement('div');
+        s.className='star';
+        s.textContent=em[Math.floor(Math.random()*em.length)];
+        s.style.left=(Math.random()*90)+'%';
+        s.style.animationDelay=(Math.random()*0.4)+'s';
+        document.body.appendChild(s);
+        setTimeout(function(){if(s.parentNode)s.parentNode.removeChild(s);},2200);
+      },i*70);
+    })(i);
+  }
+}
+
+buildQ();
+</script>
+</body>
+</html>
